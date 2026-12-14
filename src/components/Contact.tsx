@@ -1,4 +1,5 @@
-import { Mail, Phone, MapPin, Clock } from 'lucide-react';
+import { ArrowUpRight, Mail, Phone, MapPin, Clock } from 'lucide-react';
+import { EMAIL, PHONE_HREF } from '@/lib/scroll';
 import { useReveal } from '@/lib/motion';
 import { SectionLabel } from './SectionLabel';
 
@@ -32,6 +33,7 @@ export function Contact() {
                 label="Adres"
                  value="Jan van Krimpenweg 68"
                  href="https://www.google.com/maps/search/?api=1&query=Jan+van+Krimpenweg+68"
+                 external
               />
               <ContactRow
                 icon={<Phone className="h-5 w-5" />}
@@ -50,7 +52,7 @@ export function Contact() {
           </div>
 
           <div className="lg:col-span-7">
-            <div className="relative h-full min-h-[320px] overflow-hidden rounded-lg border border-white/8 bg-ink-850">
+            <div className="relative h-full min-h-[320px] overflow-hidden rounded-2xl border border-white/8 bg-ink-850">
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_40%,rgba(45,91,240,0.10),transparent_60%)]" />
               <div className="relative z-10 flex h-full flex-col justify-end p-8 sm:p-10">
                 <p className="text-xs font-medium uppercase tracking-label text-accent-200/80">
@@ -63,6 +65,22 @@ export function Contact() {
                   Vertel ons wat u beveiligd wilt hebben. Wij zetten de juiste mensen en middelen
                   in voor uw situatie.
                 </p>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                  <a
+                    href={PHONE_HREF}
+                    className="group inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-ink-950 transition-colors duration-300 hover:bg-steel-100"
+                  >
+                    <Phone className="h-4 w-4" />
+                    Bel direct
+                  </a>
+                  <a
+                    href={`mailto:${EMAIL}`}
+                    className="group inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition-colors duration-300 hover:bg-white/10"
+                  >
+                    Mail ons
+                    <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -78,12 +96,14 @@ function ContactRow({
   value,
   sub,
   href,
+  external,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   sub?: string;
   href?: string;
+  external?: boolean;
 }) {
   return (
     <div className="flex items-start gap-4 border-b border-white/8 pb-5">
@@ -95,6 +115,7 @@ function ContactRow({
         {href ? (
           <a
             href={href}
+            {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             className="mt-1 block text-base font-medium text-white transition-colors hover:text-accent-300"
           >
             {value}

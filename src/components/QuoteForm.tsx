@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Loader2, AlertCircle } from 'lucide-react';
 import { quoteTypes } from '@/lib/content';
+import { QUOTE_PREFILL_EVENT, type QuotePrefill } from '@/lib/scroll';
 import { validateQuote, buildQuotePayload, type QuoteFormData } from '@/lib/validation';
 import { useReveal } from '@/lib/motion';
 import { SectionLabel } from './SectionLabel';
@@ -25,6 +26,32 @@ export function QuoteForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<Status>('idle');
   const [serverError, setServerError] = useState('');
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  // "Meer weten" on a service fills in the type and a first line of the message
+  useEffect(() => {
+    const onPrefill = (e: Event) => {
+      const { type, service } = (e as CustomEvent<QuotePrefill>).detail || {};
+      setStatus((s) => (s === 'success' ? 'idle' : s));
+      setData((d) => {
+        const line = service ? `Ik heb interesse in ${service.toLowerCase()}.` : '';
+        const keepMessage = d.bericht && !d.bericht.startsWith('Ik heb interesse in ');
+        return {
+          ...d,
+          type: type ?? d.type,
+          bericht: keepMessage || !line ? d.bericht : line,
+        };
+      });
+      setErrors((er) => {
+        const next = { ...er };
+        if (type) delete next.type;
+        return next;
+      });
+    };
+    window.addEventListener(QUOTE_PREFILL_EVENT, onPrefill);
+    return () => window.removeEventListener(QUOTE_PREFILL_EVENT, onPrefill);
+  }, []);
 
   const update = (field: keyof QuoteFormData, value: string) => {
     setData((d) => ({ ...d, [field]: value }));
@@ -41,7 +68,15 @@ export function QuoteForm() {
     e.preventDefault();
     const errs = validateQuote(data);
     setErrors(errs as Record<string, string>);
-    if (Object.keys(errs).length > 0) return;
+    if (Object.keys(errs).length > 0) {
+      // bring the first problem into view and focus it
+      requestAnimationFrame(() => {
+        const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        first?.focus({ preventScroll: true });
+        first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      return;
+    }
 
     setStatus('loading');
     setServerError('');
@@ -70,6 +105,7 @@ export function QuoteForm() {
       if (!json?.ok) throw new Error(json?.error || 'Onverwachte reactie van de server.');
 
       setStatus('success');
+      requestAnimationFrame(() => cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     } catch (err) {
       setStatus('error');
       setServerError(err instanceof Error ? err.message : 'Er ging iets mis.');
@@ -125,11 +161,11 @@ export function QuoteForm() {
           </div>
 
           <div className="lg:col-span-7">
-            <div className="rounded-lg border border-white/8 bg-ink-900/50 p-6 sm:p-8">
+            <div ref={cardRef} className="rounded-2xl border border-white/8 bg-ink-900/50 p-5 sm:p-8">
               {status === 'success' ? (
                 <SuccessState onReset={() => { setData(empty); setStatus('idle'); }} />
               ) : (
-                <form onSubmit={handleSubmit} noValidate className="space-y-7">
+                <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-7">
                   {/* Type selector */}
                   <fieldset>
                     <legend className="mb-3 text-xs font-medium uppercase tracking-label text-steel-400">
@@ -141,6 +177,8 @@ export function QuoteForm() {
                           type="button"
                           key={t}
                           onClick={() => update('type', t)}
+                          aria-pressed={data.type === t}
+                          aria-invalid={!data.type && !!errors.type ? true : undefined}
                           className={`rounded-xl border px-4 py-3 text-sm font-medium transition-all duration-300 ${
                             data.type === t
                               ? 'border-accent-400/60 bg-accent-400/10 text-white'
@@ -163,6 +201,7 @@ export function QuoteForm() {
                       <input
                         type="text"
                         autoComplete="name"
+                        aria-invalid={!!errors.naam || undefined}
                         value={data.naam}
                         onChange={(e) => update('naam', e.target.value)}
                         className={inputClass(!!errors.naam)}
@@ -182,7 +221,9 @@ export function QuoteForm() {
                     <Field label="E-mail" required error={errors.email}>
                       <input
                         type="email"
+                        inputMode="email"
                         autoComplete="email"
+                        aria-invalid={!!errors.email || undefined}
                         value={data.email}
                         onChange={(e) => update('email', e.target.value)}
                         className={inputClass(!!errors.email)}
@@ -192,7 +233,9 @@ export function QuoteForm() {
                     <Field label="Telefoonnummer" required error={errors.telefoonnummer}>
                       <input
                         type="tel"
+                        inputMode="tel"
                         autoComplete="tel"
+                        aria-invalid={!!errors.telefoonnummer || undefined}
                         value={data.telefoonnummer}
                         onChange={(e) => update('telefoonnummer', e.target.value)}
                         className={inputClass(!!errors.telefoonnummer)}
@@ -203,6 +246,8 @@ export function QuoteForm() {
                       <input
                         type="text"
                         value={data.locatie}
+                        autoComplete="address-level2"
+                        aria-invalid={!!errors.locatie || undefined}
                         onChange={(e) => update('locatie', e.target.value)}
                         className={inputClass(!!errors.locatie)}
                         placeholder="Plaats of regio"
@@ -223,6 +268,7 @@ export function QuoteForm() {
                   <Field label="Bericht" error={errors.bericht}>
                     <textarea
                       rows={4}
+                      aria-invalid={!!errors.bericht || undefined}
                       value={data.bericht}
                       onChange={(e) => update('bericht', e.target.value)}
                       className={inputClass(!!errors.bericht)}
@@ -320,11 +366,15 @@ function Field({
 }
 
 function FieldError({ msg }: { msg: string }) {
-  return <p className="mt-1.5 text-xs text-red-300/90">{msg}</p>;
+  return (
+    <p role="alert" className="mt-1.5 text-xs text-red-300/90">
+      {msg}
+    </p>
+  );
 }
 
 function inputClass(hasError: boolean): string {
-  return `w-full rounded-xl border bg-ink-950/60 px-4 py-3 text-sm text-white placeholder:text-steel-500 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-accent-400/40 ${
+  return `w-full rounded-xl border bg-ink-950/60 px-4 py-3 text-base text-white sm:text-sm placeholder:text-steel-500 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-accent-400/40 ${
     hasError ? 'border-red-500/40' : 'border-white/10 focus:border-accent-400/50'
   }`;
 }

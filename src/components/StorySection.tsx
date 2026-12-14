@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useScrollProgress, useReveal } from '@/lib/motion';
+import { useReveal } from '@/lib/motion';
+import { prefersReducedMotion } from '@/lib/scroll';
 import { SectionLabel } from './SectionLabel';
 
 const steps = [
@@ -9,47 +10,96 @@ const steps = [
   { k: '03', t: 'Maatwerk voor iedere locatie', d: 'Geen standaardpakket. Wij stemmen de inzet af op uw object, evenement of organisatie.' },
 ];
 
-export function StorySection() {
-  const { ref, progress } = useScrollProgress<HTMLDivElement>();
-  const { ref: labelRef, visible } = useReveal<HTMLDivElement>();
-  const sectionRef = useRef<HTMLDivElement | null>(null);
-  const [activeStep, setActiveStep] = useState(0);
+// scroll distance each step stays pinned, in viewport heights
+const STEP_VH = 45;
+
+/**
+ * Progress (0..1) through the pinned stretch only: 0 the moment the sticky panel locks
+ * to the top, 1 the moment it releases. The old version counted from when the section
+ * first peeked in, so steps changed before the panel was even pinned.
+ */
+function usePinnedProgress() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    const idx = Math.min(steps.length - 1, Math.floor(progress * steps.length * 0.999));
-    setActiveStep(idx);
-  }, [progress]);
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = el.getBoundingClientRect();
+      const span = rect.height - window.innerHeight;
+      const p = span > 0 ? Math.min(1, Math.max(0, -rect.top / span)) : 0;
+      setProgress(p);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return { ref, progress };
+}
+
+export function StorySection() {
+  const { ref, progress } = usePinnedProgress();
+  const { ref: outroRef, visible } = useReveal<HTMLDivElement>();
+  const activeStep = Math.min(steps.length - 1, Math.floor(progress * steps.length));
+
+  // clicking a step scrolls to the middle of its stretch
+  const goToStep = (i: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const span = el.offsetHeight - window.innerHeight;
+    window.scrollTo({
+      top: top + (span * (i + 0.5)) / steps.length,
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
+  };
 
   return (
-    <section ref={sectionRef} className="relative bg-ink-950">
-      <div ref={ref} className="relative">
-        <div className="sticky top-0 h-[100svh] min-h-[640px] overflow-hidden">
+    <section className="relative bg-ink-950" aria-label="24/7 paraat">
+      <div ref={ref} className="relative" style={{ height: `calc(100svh + ${steps.length * STEP_VH}svh)` }}>
+        <div className="sticky top-0 h-[100svh] overflow-hidden">
           <div className="absolute inset-0">
             <img
               src="https://images.pexels.com/photos/17507234/pexels-photo-17507234.jpeg?auto=compress&cs=tinysrgb&w=2000"
-              alt="Beveiliger in een donkere omgeving"
+              alt=""
               className="h-full w-full object-cover opacity-40"
               loading="lazy"
+              decoding="async"
             />
             <div className="absolute inset-0 bg-gradient-to-b from-ink-950 via-ink-950/60 to-ink-950" />
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_50%,rgba(45,91,240,0.12),transparent_55%)]" />
           </div>
 
-          <div className="relative z-10 mx-auto flex h-full max-w-7xl items-center px-5 sm:px-8">
-            <div className="grid w-full grid-cols-1 gap-7 sm:gap-10 lg:grid-cols-12">
+          <div className="relative z-10 mx-auto flex h-full max-w-7xl items-center px-5 pb-6 pt-24 sm:px-8 sm:pb-0">
+            <div className="grid w-full grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-12 lg:items-center">
               <div className="lg:col-span-7">
-                <div ref={labelRef}>
-                  <SectionLabel>24/7 Readiness</SectionLabel>
-                </div>
-                <div className="relative mt-6 h-[30svh] min-h-48 sm:mt-8 sm:h-[44vh]">
+                <SectionLabel>24/7 Paraat</SectionLabel>
+                <div className="relative mt-4 h-[clamp(6rem,24svh,15rem)] sm:mt-8" aria-live="polite">
                   {steps.map((s, i) => (
                     <div
                       key={s.k}
-                      className={`absolute inset-0 flex flex-col justify-center transition-all duration-700 ease-premium ${
-                        i === activeStep ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6 pointer-events-none'
+                      aria-hidden={i !== activeStep}
+                      className={`absolute inset-0 flex items-center transition-all duration-700 ease-premium ${
+                        i === activeStep
+                          ? 'translate-y-0 opacity-100'
+                          : i < activeStep
+                            ? '-translate-y-6 opacity-0'
+                            : 'translate-y-6 opacity-0'
                       }`}
                     >
-                      <span className="font-display text-[5.5rem] font-bold leading-none tracking-tightest text-white/95 min-[375px]:text-[6.5rem] sm:text-[16vw] lg:text-[12rem]">
+                      <span className="font-display text-[clamp(5rem,22vw,12rem)] font-bold leading-none tracking-tightest text-white/95">
                         {s.k}
                       </span>
                     </div>
@@ -57,48 +107,60 @@ export function StorySection() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 lg:pt-24">
-                <div className="space-y-1">
-                  {steps.map((s, i) => (
-                    <div
-                      key={s.k}
-                      className={`border-l-2 py-3 pl-4 transition-all duration-500 ease-premium sm:py-5 sm:pl-5 ${
-                        i === activeStep
-                          ? 'border-accent-400 bg-white/[0.03]'
-                          : 'border-white/10 bg-transparent'
-                      }`}
-                    >
-                      <p
-                        className={`text-xs font-medium leading-snug transition-colors duration-300 sm:text-sm ${
-                          i === activeStep ? 'text-white' : 'text-steel-400'
-                        }`}
-                      >
-                        {s.t}
-                      </p>
-                      <p
-                        className={`mt-1 text-xs leading-relaxed transition-all duration-500 sm:text-sm ${
-                          i === activeStep ? 'text-steel-200/70 opacity-100' : 'text-steel-400/50 opacity-0'
-                        }`}
-                      >
-                        {s.d}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+              <div className="lg:col-span-5">
+                <ol className="relative space-y-1">
+                  {/* progress rail */}
+                  <span aria-hidden="true" className="absolute bottom-0 left-0 top-0 w-0.5 bg-white/10" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-0 w-0.5 origin-top bg-accent-400 transition-[height] duration-150"
+                    style={{ height: `${progress * 100}%` }}
+                  />
+                  {steps.map((s, i) => {
+                    const isActive = i === activeStep;
+                    return (
+                      <li key={s.k}>
+                        <button
+                          type="button"
+                          onClick={() => goToStep(i)}
+                          aria-current={isActive ? 'step' : undefined}
+                          className={`block w-full py-3 pl-5 text-left transition-colors duration-500 ease-premium sm:py-4 ${
+                            isActive ? 'bg-white/[0.03]' : 'hover:bg-white/[0.02]'
+                          }`}
+                        >
+                          <span
+                            className={`block text-sm font-medium leading-snug transition-colors duration-300 ${
+                              isActive ? 'text-white' : 'text-steel-400'
+                            }`}
+                          >
+                            {s.t}
+                          </span>
+                          <span
+                            className={`grid transition-all duration-500 ease-premium ${
+                              isActive ? 'mt-1 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                            }`}
+                          >
+                            <span className="overflow-hidden text-sm leading-relaxed text-steel-200/70">{s.d}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
               </div>
             </div>
           </div>
         </div>
-        <div className="h-[260vh]" />
       </div>
 
       <div
-        className={`mx-auto max-w-7xl px-5 py-28 sm:px-8 sm:py-36 transition-all duration-700 ease-premium ${
-          visible ? 'opacity-100' : 'opacity-0'
+        ref={outroRef}
+        className={`mx-auto max-w-7xl px-5 py-24 transition-all duration-700 ease-premium sm:px-8 sm:py-32 ${
+          visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
         }`}
       >
         <p className="max-w-3xl font-display text-3xl font-medium leading-[1.1] tracking-tight text-white sm:text-4xl md:text-5xl">
-            24/7.
+          24/7.
           <br />
           <span className="text-steel-400">Nooit een moment zonder toezicht.</span>
         </p>

@@ -27,10 +27,10 @@ export function ServiceShowcase({ onSelect, onQuote }: ServiceShowcaseProps) {
         </div>
 
         {/* Desktop interactive layout */}
-        <div className="mt-12 hidden md:block">
+        <div className="mt-12 hidden lg:block">
           <div className="grid grid-cols-12 gap-10">
             {/* Left: list */}
-            <div className="col-span-5 lg:col-span-4">
+            <div className="col-span-5 xl:col-span-4">
               <ul className="space-y-1">
                 {services.map((s, i) => {
                   const isActive = i === active;
@@ -40,7 +40,7 @@ export function ServiceShowcase({ onSelect, onQuote }: ServiceShowcaseProps) {
                         onMouseEnter={() => setActive(i)}
                         onFocus={() => setActive(i)}
                         onClick={() => onSelect(s.slug)}
-                        className="group flex w-full items-baseline gap-4 border-b border-white/8 py-6 text-left transition-colors duration-300"
+                        className="group flex w-full items-baseline gap-4 border-b border-white/8 py-6 text-left transition-colors duration-300 hover:border-white/15"
                       >
                         <span
                           className={`text-sm font-medium tabular-nums transition-colors duration-300 ${
@@ -50,7 +50,7 @@ export function ServiceShowcase({ onSelect, onQuote }: ServiceShowcaseProps) {
                           {s.number}
                         </span>
                         <span
-                          className={`font-display text-2xl font-medium transition-all duration-300 lg:text-3xl ${
+                          className={`hyphens-auto font-display text-2xl font-medium transition-all duration-300 xl:text-[1.75rem] ${
                             isActive ? 'text-white translate-x-1' : 'text-steel-400'
                           }`}
                         >
@@ -69,7 +69,7 @@ export function ServiceShowcase({ onSelect, onQuote }: ServiceShowcaseProps) {
             </div>
 
             {/* Right: visual */}
-            <div className="col-span-7 lg:col-span-8">
+            <div className="col-span-7 xl:col-span-8">
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-white/8 bg-ink-850">
                 {services.map((s, i) => (
                   <div
@@ -117,12 +117,12 @@ export function ServiceShowcase({ onSelect, onQuote }: ServiceShowcaseProps) {
         </div>
 
         {/* Mobile stacked layout */}
-        <div className="mt-12 space-y-6 md:hidden">
+        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:hidden">
           {services.map((s) => (
             <button
               key={s.slug}
               onClick={() => onSelect(s.slug)}
-              className="group block w-full overflow-hidden rounded-2xl border border-white/8 bg-ink-850 text-left"
+              className="group flex w-full flex-col overflow-hidden rounded-2xl border border-white/8 bg-ink-850 text-left transition-colors duration-300 hover:border-white/15"
             >
               <div className="relative aspect-[16/10] overflow-hidden">
                 <img src={s.image} alt={s.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" />
@@ -131,11 +131,11 @@ export function ServiceShowcase({ onSelect, onQuote }: ServiceShowcaseProps) {
                   {s.number}
                 </span>
               </div>
-              <div className="p-5">
+              <div className="flex flex-1 flex-col p-5">
                 <h3 className="font-display text-xl font-semibold text-white">{s.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-steel-300/75">{s.short}</p>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent-200">
-                  Meer weten
+                <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-medium text-accent-200">
+                  Offerte voor deze dienst
                   <ArrowUpRight className="h-4 w-4" />
                 </span>
               </div>

@@ -18,7 +18,7 @@ const legal = [
 
 export function Footer({ onQuote }: FooterProps) {
   return (
-    <footer className="relative overflow-hidden border-t border-white/8 bg-ink-950">
+    <footer id="site-footer" className="relative overflow-hidden border-t border-white/8 bg-ink-950">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_120%,rgba(45,91,240,0.08),transparent_55%)]" />
 
       <div className="relative z-10 mx-auto max-w-7xl px-5 py-20 sm:px-8">

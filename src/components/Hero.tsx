@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { useMagnetic } from '@/lib/motion';
+import { prefersReducedMotion, scrollToId } from '@/lib/scroll';
 
 interface HeroProps {
   onQuote: () => void;
@@ -17,28 +18,32 @@ export function Hero({ onQuote }: HeroProps) {
     return () => clearTimeout(t);
   }, []);
 
-  // subtle parallax on the background as user scrolls past hero
+  // subtle parallax while the hero is on screen; skipped for reduced motion
   useEffect(() => {
     const el = heroRef.current;
-    if (!el) return;
+    if (!el || prefersReducedMotion()) return;
+    const bg = el.querySelector<HTMLElement>('[data-hero-bg]');
+    const content = el.querySelector<HTMLElement>('[data-hero-content]');
     let raf = 0;
-    const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const y = window.scrollY;
-        const bg = el.querySelector('[data-hero-bg]') as HTMLElement | null;
-        if (bg) bg.style.transform = `translate3d(0, ${y * 0.3}px, 0) scale(${1 + y * 0.0004})`;
-        const content = el.querySelector('[data-hero-content]') as HTMLElement | null;
-        if (content) {
-          const op = Math.max(0, 1 - y / 600);
-          content.style.opacity = String(op);
-          content.style.transform = `translate3d(0, ${y * 0.15}px, 0)`;
-        }
-      });
+    const update = () => {
+      raf = 0;
+      const vh = window.innerHeight;
+      const y = Math.min(window.scrollY, vh);
+      if (bg) bg.style.transform = `translate3d(0, ${y * 0.3}px, 0) scale(${1 + y * 0.0004})`;
+      if (content) {
+        content.style.opacity = String(Math.max(0, 1 - y / (vh * 0.75)));
+        content.style.transform = `translate3d(0, ${y * 0.15}px, 0)`;
+      }
     };
+    const onScroll = () => {
+      if (!raf && window.scrollY < window.innerHeight * 1.2) raf = requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
   return (
@@ -50,7 +55,7 @@ export function Hero({ onQuote }: HeroProps) {
           alt="Beveiliger bij een verlicht kantoorgebouw in de nacht"
           className="h-full w-full object-cover"
           loading="eager"
-          fetchPriority="high"
+          {...{ fetchpriority: 'high' }}
         />
         {/* Cinematic gradient overlays */}
         <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/55 to-ink-950/70" />
@@ -123,6 +128,10 @@ export function Hero({ onQuote }: HeroProps) {
               <a
                 ref={secondaryRef}
                 href="#diensten"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToId('diensten');
+                }}
                 className="magnetic group inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-7 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-colors duration-300 hover:bg-white/10 sm:py-4"
               >
                 Ontdek onze diensten
@@ -134,10 +143,17 @@ export function Hero({ onQuote }: HeroProps) {
       </div>
 
       {/* Scroll indicator */}
-      <div className="absolute bottom-7 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex">
-        <span className="text-[10px] font-medium uppercase tracking-label text-steel-400">Scroll to explore</span>
-        <ChevronDown className="h-4 w-4 animate-scrollHint text-steel-400" />
-      </div>
+      <button
+        type="button"
+        onClick={() => scrollToId('diensten')}
+        aria-label="Scroll naar onze diensten"
+        className="group absolute bottom-7 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex"
+      >
+        <span className="text-[10px] font-medium uppercase tracking-label text-steel-400 transition-colors group-hover:text-white">
+          Scroll
+        </span>
+        <ChevronDown className="h-4 w-4 animate-scrollHint text-steel-400 group-hover:text-white" />
+      </button>
     </section>
   );
 }
