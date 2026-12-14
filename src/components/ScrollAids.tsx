@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ArrowUp, Phone } from 'lucide-react';
-import { PHONE_HREF, prefersReducedMotion, useWindowScroll } from '@/lib/scroll';
+import { ArrowRight, ArrowUp } from 'lucide-react';
+import { prefersReducedMotion, useWindowScroll } from '@/lib/scroll';
 
 interface ScrollAidsProps {
   onQuote: () => void;
 }
 
 /**
- * Mobile: a thumb-reach action bar (call / quote) once the hero is passed.
+ * Mobile: a thumb-reach quote button once the hero is passed.
  * Desktop: a back-to-top button with a progress ring.
  * Both step aside while the quote form or the footer is on screen.
  */
@@ -49,18 +49,10 @@ export function ScrollAids({ onQuote }: ScrollAidsProps) {
         aria-hidden={!showBar}
       >
         <div className="flex gap-2 rounded-2xl border border-white/10 bg-ink-900/85 p-2 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.9)] backdrop-blur-xl">
-          <a
-            href={PHONE_HREF}
-            tabIndex={showBar ? 0 : -1}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-3 text-sm font-semibold text-white"
-          >
-            <Phone className="h-4 w-4 text-accent-300" />
-            Bel 24/7
-          </a>
           <button
             onClick={onQuote}
             tabIndex={showBar ? 0 : -1}
-            className="flex flex-[1.4] items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-semibold text-ink-950"
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-semibold text-ink-950"
           >
             Offerte aanvragen
             <ArrowRight className="h-4 w-4" strokeWidth={2.5} />

@@ -334,7 +334,7 @@ function MobileMenu({
             >
               <Phone className="h-5 w-5 shrink-0 text-accent-300" />
               <span className="min-w-0">
-                <span className="block text-[10px] font-medium uppercase tracking-label text-steel-400">Bel 24/7</span>
+                <span className="block text-[10px] font-medium uppercase tracking-label text-steel-400">Telefoon</span>
                 <span className="mt-1 block truncate text-sm font-medium text-white">{PHONE_DISPLAY}</span>
               </span>
             </a>
