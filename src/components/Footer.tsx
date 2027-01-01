@@ -69,6 +69,7 @@ export function Footer({ onQuote }: FooterProps) {
           <p className="text-xs text-steel-500">© {new Date().getFullYear()} CML Security B.V. — Alle rechten voorbehouden.</p>
           <p className="text-xs text-steel-500">Veiligheid zonder compromis.</p>
         </div>
+        <p data-chas-signed="" className="pb-4 text-xs mt-4 text-steel-500"><a href="https://chas.nu/" target="_blank" rel="noopener noreferrer">Made by CHAS</a> · Ontwerp en code niet kopiëren zonder toestemming.</p>
       </div>
     </footer>
   );
